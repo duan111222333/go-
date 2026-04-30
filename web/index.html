@@ -1,0 +1,1061 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>超声 AI 工作台</title>
+  <style>
+    :root {
+      --bg: #f3efe7;
+      --ink: #12202b;
+      --card: #fffdf8;
+      --line: #d8cfbf;
+      --brand: #006a66;
+      --brand-2: #ef8354;
+      --muted: #506273;
+      --ok: #1a7f37;
+      --warn: #9a6700;
+      --err: #b42318;
+      --shadow: 0 10px 40px rgba(12, 25, 38, 0.11);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Space Grotesk", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(239, 131, 84, 0.18), transparent 45%),
+        radial-gradient(circle at 90% 0%, rgba(0, 106, 102, 0.16), transparent 38%),
+        var(--bg);
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px 18px 72px;
+    }
+
+    .hero {
+      border: 1px solid var(--line);
+      background: linear-gradient(140deg, #fff7ea 0%, #eef9f5 100%);
+      border-radius: calc(var(--radius) + 4px);
+      box-shadow: var(--shadow);
+      padding: 22px;
+      margin-bottom: 14px;
+    }
+
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 2.2vw, 2rem);
+      letter-spacing: 0.02em;
+    }
+
+    .hero p {
+      margin: 10px 0 0;
+      color: var(--muted);
+      max-width: 860px;
+      line-height: 1.45;
+    }
+
+    .stats {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+    }
+
+    .hidden { display: none !important; }
+
+    .login-shell {
+      max-width: 520px;
+      margin: 42px auto;
+      border: 1px solid #d6cbbd;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      background: linear-gradient(150deg, #fff8ee 0%, #eef9f5 100%);
+      padding: 18px;
+    }
+
+    .login-shell h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      color: #15384f;
+    }
+
+    .login-shell p {
+      margin: 8px 0 2px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .login-hint {
+      margin-top: 10px;
+      font-size: 0.84rem;
+      color: #35516a;
+    }
+
+    .authbar {
+      margin-top: 12px;
+      border: 1px solid #d6cbbd;
+      border-radius: 12px;
+      background: #fff9f1;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr auto auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .authstatus {
+      font-size: 0.82rem;
+      color: #35516a;
+      margin-top: 5px;
+    }
+
+    .stat {
+      border: 1px solid #d3cab9;
+      border-radius: 12px;
+      background: #fff9f0;
+      padding: 9px 10px;
+    }
+
+    .stat .k {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .stat .v {
+      font-weight: 800;
+      font-size: 1.05rem;
+      margin-top: 2px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 12px;
+      animation: rise 280ms ease both;
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      color: #15384f;
+    }
+
+    p.sub {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: block;
+      margin: 9px 0 5px;
+    }
+
+    input, select, button {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #cfc3b4;
+      padding: 9px 10px;
+      font-size: 0.92rem;
+      background: #fff;
+      font-family: inherit;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(0, 106, 102, 0.15);
+    }
+
+    button {
+      margin-top: 9px;
+      border: none;
+      background: linear-gradient(125deg, var(--brand), #0b8c86);
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    button:hover { filter: brightness(1.04); transform: translateY(-1px); }
+    button.secondary { background: linear-gradient(130deg, var(--brand-2), #f3a368); }
+    button.flat {
+      background: #fff;
+      color: #163347;
+      border: 1px solid #ccbca7;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .ids {
+      margin-top: 11px;
+      border: 1px dashed #c2b39f;
+      border-radius: 12px;
+      background: #fff8ee;
+      padding: 9px;
+    }
+
+    .mono {
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.8rem;
+      line-height: 1.45;
+      color: #243a4e;
+      overflow-wrap: anywhere;
+    }
+
+    .insight {
+      border: 1px solid #dbcbb8;
+      border-radius: 12px;
+      background: #fdf7ed;
+      padding: 10px;
+      min-height: 160px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-right: 6px;
+      border: 1px solid transparent;
+    }
+
+    .b-low { background: #e8f6ea; color: #186234; border-color: #bde6c8; }
+    .b-medium { background: #fff3dd; color: #7a5200; border-color: #f2d29d; }
+    .b-high { background: #fee7e7; color: #8a2121; border-color: #f8b9b9; }
+
+    .mini {
+      margin-top: 8px;
+      font-size: 0.83rem;
+      color: #324b60;
+      line-height: 1.4;
+    }
+
+    .table-wrap {
+      border: 1px solid #d4c7b4;
+      border-radius: 11px;
+      overflow: auto;
+      background: #fff;
+      max-height: 280px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.81rem;
+      min-width: 560px;
+    }
+
+    th, td {
+      border-bottom: 1px solid #ebe3d6;
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #fbf4e8;
+      color: #334d63;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .pill {
+      display: inline-block;
+      border: 1px solid #d8ccbb;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      background: #fff8ed;
+    }
+
+    .log {
+      margin-top: 12px;
+      border: 1px solid #c2b39f;
+      border-radius: 12px;
+      padding: 12px;
+      background: #112130;
+      color: #d2f4ff;
+      min-height: 170px;
+      max-height: 340px;
+      overflow: auto;
+      font-family: "IBM Plex Mono", ui-monospace, monospace;
+      font-size: 0.82rem;
+      line-height: 1.42;
+    }
+
+    .line { margin-bottom: 7px; }
+    .ok { color: #85f2a4; }
+    .err { color: #ff9f8f; }
+    .warn { color: #ffe48f; }
+
+    @media (max-width: 640px) {
+      .authbar { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; }
+      .wrap { padding: 14px 12px 42px; }
+      table { min-width: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap" id="loginShell">
+    <section class="login-shell">
+      <h1>登录超声 AI 工作台</h1>
+      <p>未登录时，系统不会显示业务控制台。</p>
+      <label>用户名</label>
+      <input id="loginUsername" value="doctor" />
+      <label>密码</label>
+      <input id="loginPassword" type="password" value="doctor123" />
+      <button id="loginBtn">登录</button>
+      <div class="login-hint" id="loginHint">默认演示账号：admin / doctor / tech</div>
+    </section>
+  </div>
+
+  <div class="wrap hidden" id="appShell">
+    <section class="hero">
+      <h1>超声 AI 诊断工作台</h1>
+      <p>这是一个轻量级产品化控制台：覆盖完整医疗流程，并展示结构化 AI 洞察（风险等级、质量分、可解释提示与调度器状态）。</p>
+      <div class="stats">
+        <div class="stat"><div class="k">队列长度</div><div class="v" id="statQueue">-</div></div>
+        <div class="stat"><div class="k">活跃 Agent</div><div class="v" id="statAgents">-</div></div>
+        <div class="stat"><div class="k">近期任务数</div><div class="v" id="statTasks">-</div></div>
+        <div class="stat"><div class="k">完成率</div><div class="v" id="statDoneRate">-</div></div>
+      </div>
+
+      <div class="authbar">
+        <div>
+          <label>当前用户</label>
+          <div class="authstatus" id="authStatus">未登录</div>
+        </div>
+        <div>
+          <label>角色</label>
+          <div class="authstatus" id="authRole">-</div>
+        </div>
+        <div>
+          <label>会话状态</label>
+          <div class="authstatus" id="authSession">已登录</div>
+        </div>
+        <button class="flat" id="switchUserBtn">切换账号</button>
+        <button class="flat" id="logoutBtn">退出</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="panel">
+        <h2>1. 患者</h2>
+        <p class="sub">创建或切换当前检查对象。</p>
+        <label>姓名</label>
+        <input id="patientName" value="演示患者" />
+        <div class="row">
+          <div>
+            <label>性别</label>
+            <select id="patientGender">
+              <option value="M">M</option>
+              <option value="F" selected>F</option>
+            </select>
+          </div>
+          <div>
+            <label>年龄</label>
+            <input id="patientAge" type="number" value="32" min="0" />
+          </div>
+        </div>
+        <button id="createPatient">创建患者</button>
+      </article>
+
+      <article class="panel">
+        <h2>2. 设备与会话</h2>
+        <p class="sub">注册掌超设备并启动一次采集会话。</p>
+        <label>设备名称</label>
+        <input id="deviceName" value="掌上超声 D1" />
+        <div class="row">
+          <div>
+            <label>设备类型</label>
+            <select id="deviceType">
+              <option value="HANDHELD" selected>HANDHELD</option>
+              <option value="CART">CART</option>
+            </select>
+          </div>
+          <div>
+            <label>医生 ID</label>
+            <input id="doctorId" value="doctor-001" />
+          </div>
+        </div>
+        <button id="createDevice">注册设备</button>
+        <button class="secondary" id="connectAndSession">设备上线并开始会话</button>
+      </article>
+
+      <article class="panel">
+        <h2>3. DICOM 与诊断</h2>
+        <p class="sub">上传影像并执行模型推理。</p>
+        <label>DICOM 文件</label>
+        <input id="dicomFile" type="file" accept=".dcm,application/dicom" />
+        <button id="uploadDicom">上传到会话</button>
+
+        <label style="margin-top: 12px;">模型类型</label>
+        <select id="modelType">
+          <option value="NODULE_DETECTION" selected>NODULE_DETECTION</option>
+          <option value="FETAL_HEART">FETAL_HEART</option>
+          <option value="SEGMENTATION">SEGMENTATION</option>
+        </select>
+
+        <label style="margin-top: 9px;">外部大模型</label>
+        <select id="llmProvider">
+          <option value="NONE" selected>关闭</option>
+          <option value="QWEN">千问 (Qwen)</option>
+          <option value="DEEPSEEK">DeepSeek</option>
+          <option value="DOUBAO">豆包 (Doubao)</option>
+        </select>
+
+        <div class="row" style="margin-top: 2px;">
+          <div>
+            <label>优先级 (1-10)</label>
+            <input id="priority" type="number" min="1" max="10" value="8" />
+          </div>
+          <div>
+            <label>自动轮询</label>
+            <select id="autoPoll">
+              <option value="ON" selected>ON</option>
+              <option value="OFF">OFF</option>
+            </select>
+          </div>
+        </div>
+
+        <button id="submitDiagnosis">提交诊断</button>
+        <button class="secondary" id="pollDiagnosis">轮询结果</button>
+        <button class="flat" id="runModelComparison">执行三模型对比</button>
+      </article>
+
+      <article class="panel">
+        <h2>4. AI 洞察</h2>
+        <p class="sub">从 result_json 解析结构化输出。</p>
+        <div class="insight" id="insightBox">
+          <div class="mini">暂无诊断结果。完成任一任务后可查看风险等级、质量分与可解释摘要。</div>
+        </div>
+
+        <div class="ids">
+          <h2 style="margin-bottom:6px;">当前 ID</h2>
+          <div class="mono" id="ids"></div>
+        </div>
+      </article>
+
+      <article class="panel" style="grid-column: span 2;">
+        <h2>5. 任务中心</h2>
+        <p class="sub">观察调度器状态与近期诊断任务。</p>
+        <div class="row">
+          <button id="refreshStats">刷新调度状态</button>
+          <button class="secondary" id="refreshTasks">刷新任务列表</button>
+        </div>
+        <div class="row" style="margin-top: 8px;">
+          <div>
+            <label>状态筛选</label>
+            <select id="taskStatusFilter">
+              <option value="">全部</option>
+              <option value="PENDING">PENDING</option>
+              <option value="PROCESSING">PROCESSING</option>
+              <option value="COMPLETED">COMPLETED</option>
+              <option value="FAILED">FAILED</option>
+            </select>
+          </div>
+          <div>
+            <label>模型筛选</label>
+            <select id="taskModelFilter">
+              <option value="">全部</option>
+              <option value="NODULE_DETECTION">NODULE_DETECTION</option>
+              <option value="FETAL_HEART">FETAL_HEART</option>
+              <option value="SEGMENTATION">SEGMENTATION</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap" style="margin-top: 10px;">
+          <table>
+            <thead>
+              <tr>
+                <th>任务</th>
+                <th>模型</th>
+                <th>状态</th>
+                <th>优先级</th>
+                <th>置信度</th>
+                <th>风险</th>
+                <th>提交时间</th>
+              </tr>
+            </thead>
+            <tbody id="taskRows">
+              <tr><td colspan="7">暂无任务。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel">
+        <h2>6. 报告</h2>
+        <p class="sub">生成、审核、发布。</p>
+        <button id="generateReport">生成报告</button>
+        <button id="reviewReport">审核报告</button>
+        <button class="secondary" id="publishReport">发布报告</button>
+      </article>
+    </section>
+
+    <section class="log" id="log"></section>
+  </div>
+
+  <script>
+    const state = {
+      patientId: "",
+      deviceId: "",
+      sessionId: "",
+      imagePath: "",
+      taskId: "",
+      reportId: "",
+      lastTask: null,
+      autoRefreshTimer: null,
+      token: "",
+      user: null,
+    };
+
+    const TOKEN_KEY = "ultrasound_auth_token";
+
+    const logEl = document.getElementById("log");
+    const idsEl = document.getElementById("ids");
+    const loginShellEl = document.getElementById("loginShell");
+    const appShellEl = document.getElementById("appShell");
+
+    const setAppVisible = (visible) => {
+      if (visible) {
+        loginShellEl.classList.add("hidden");
+        appShellEl.classList.remove("hidden");
+      } else {
+        appShellEl.classList.add("hidden");
+        loginShellEl.classList.remove("hidden");
+      }
+    };
+
+    const api = async (path, options = {}) => {
+      const headers = Object.assign({}, options.headers || {});
+      if (state.token) {
+        headers.Authorization = `Bearer ${state.token}`;
+      }
+      const res = await fetch(path, Object.assign({}, options, { headers }));
+      const text = await res.text();
+      let json;
+      try { json = JSON.parse(text); } catch { json = { raw: text }; }
+      if (!res.ok) throw new Error(json.error || json.message || text || "请求失败");
+      return json;
+    };
+
+    const apiWithAuth = async (path, options = {}) => {
+      const headers = Object.assign({}, options.headers || {});
+      if (state.token) {
+        headers.Authorization = `Bearer ${state.token}`;
+      }
+      return api(path, Object.assign({}, options, { headers }));
+    };
+
+    const shortId = (id) => (id ? id.slice(0, 8) : "-");
+
+    const log = (msg, cls = "") => {
+      const line = document.createElement("div");
+      line.className = `line ${cls}`;
+      line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      logEl.prepend(line);
+    };
+
+    const toPercent = (n) => Number(n || 0).toFixed(1) + "%";
+
+    const riskBadge = (risk = "LOW") => {
+      const u = String(risk).toUpperCase();
+      if (u === "HIGH") return `<span class="badge b-high">高</span>`;
+      if (u === "MEDIUM") return `<span class="badge b-medium">中</span>`;
+      return `<span class="badge b-low">低</span>`;
+    };
+
+    const parseResult = (task) => {
+      if (!task || !task.result_json) return null;
+      try { return JSON.parse(task.result_json); } catch { return null; }
+    };
+
+    const getTaskRisk = (task) => {
+      const parsed = parseResult(task);
+      return parsed?.extra?.risk_level || "LOW";
+    };
+
+    const refreshIDs = () => {
+      idsEl.textContent =
+`患者ID: ${state.patientId || "-"}
+
+设备ID: ${state.deviceId || "-"}
+
+会话ID: ${state.sessionId || "-"}
+
+影像路径: ${state.imagePath || "-"}
+
+任务ID: ${state.taskId || "-"}
+
+报告ID: ${state.reportId || "-"}
+
+外部模型: ${document.getElementById("llmProvider")?.value || "NONE"}`;
+    };
+
+    const updateAuthStatus = () => {
+      const el = document.getElementById("authStatus");
+      const roleEl = document.getElementById("authRole");
+      const sessionEl = document.getElementById("authSession");
+      if (!state.user) {
+        el.textContent = "未登录";
+        roleEl.textContent = "-";
+        sessionEl.textContent = "未登录";
+        return;
+      }
+      el.textContent = `${state.user.display_name || state.user.username} (${state.user.role})`;
+      roleEl.textContent = state.user.role;
+      sessionEl.textContent = "已登录";
+    };
+
+    const ensureAuth = () => {
+      if (!state.token) {
+        throw new Error("请先登录");
+      }
+    };
+
+    const loadToken = () => {
+      const t = localStorage.getItem(TOKEN_KEY) || "";
+      state.token = t;
+    };
+
+    const fetchMe = async () => {
+      if (!state.token) return;
+      try {
+        const me = await apiWithAuth("/api/v1/auth/me");
+        state.user = me;
+        setAppVisible(true);
+      } catch (e) {
+        state.token = "";
+        state.user = null;
+        localStorage.removeItem(TOKEN_KEY);
+        setAppVisible(false);
+        log(`登录态已失效: ${e.message}`, "warn");
+      }
+      updateAuthStatus();
+    };
+
+    const renderInsight = (task) => {
+      const el = document.getElementById("insightBox");
+      const parsed = parseResult(task);
+      if (!task) {
+        el.innerHTML = `<div class="mini">暂无诊断结果。</div>`;
+        return;
+      }
+
+      const confidence = Number(task.confidence || 0) * 100;
+      const risk = parsed?.extra?.risk_level || "LOW";
+      const quality = parsed?.extra?.quality_score ?? "-";
+      const recommendation = parsed?.extra?.priority_recommendation || "NORMAL";
+      const mainFactor = parsed?.extra?.explainability?.main_factor || "-";
+      const note = parsed?.extra?.explainability?.note || "暂无可解释说明。";
+      const llm = parsed?.extra?.llm || null;
+      const llmProvider = parsed?.extra?.llm_provider || "NONE";
+      const detections = Array.isArray(parsed?.detections) ? parsed.detections.length : (Array.isArray(task?.detections) ? task.detections.length : 0);
+
+      el.innerHTML = `
+        <div>${riskBadge(risk)}<span class="pill">${task.model_type || "-"}</span></div>
+        <div class="mini"><b>置信度：</b> ${confidence.toFixed(2)}%</div>
+        <div class="mini"><b>质量分：</b> ${quality}</div>
+        <div class="mini"><b>检测数量：</b> ${detections}</div>
+        <div class="mini"><b>优先级建议：</b> ${recommendation === "HIGH" ? "高优先" : "常规"}</div>
+        <div class="mini"><b>主要因子：</b> ${mainFactor}</div>
+        <div class="mini"><b>解读：</b> ${note}</div>
+        <div class="mini"><b>外部模型：</b> ${llmProvider}</div>
+        <div class="mini"><b>LLM 摘要：</b> ${llm?.summary || llm?.error || "未启用"}</div>
+      `;
+    };
+
+    const refreshSchedulerStats = async () => {
+      try {
+        ensureAuth();
+        const stats = await apiWithAuth("/api/v1/diagnosis/stats");
+        const queue = Number(stats.queue_length || 0);
+        const agents = Array.isArray(stats.agents) ? stats.agents : [];
+        const activeAgents = agents.filter((a) => a.status !== "OFFLINE").length;
+
+        document.getElementById("statQueue").textContent = String(queue);
+        document.getElementById("statAgents").textContent = `${activeAgents}/${agents.length}`;
+      } catch (e) {
+        document.getElementById("statQueue").textContent = "错误";
+        document.getElementById("statAgents").textContent = "错误";
+        log(`调度状态刷新失败: ${e.message}`, "warn");
+      }
+    };
+
+    const refreshTasks = async () => {
+      try {
+        ensureAuth();
+        const query = new URLSearchParams();
+        const statusFilter = document.getElementById("taskStatusFilter").value;
+        const modelFilter = document.getElementById("taskModelFilter").value;
+        if (statusFilter) query.set("status", statusFilter);
+        if (modelFilter) query.set("model_type", modelFilter);
+        const path = query.toString() ? `/api/v1/diagnosis?${query.toString()}` : "/api/v1/diagnosis";
+        const out = await apiWithAuth(path);
+        const tasks = Array.isArray(out.data) ? out.data : [];
+        const rows = document.getElementById("taskRows");
+        document.getElementById("statTasks").textContent = String(tasks.length);
+
+        const completed = tasks.filter((t) => t.status === "COMPLETED").length;
+        const doneRate = tasks.length ? (completed / tasks.length) * 100 : 0;
+        document.getElementById("statDoneRate").textContent = toPercent(doneRate);
+
+        if (!tasks.length) {
+          rows.innerHTML = `<tr><td colspan="7">暂无任务。</td></tr>`;
+          return;
+        }
+
+        rows.innerHTML = tasks.slice(0, 25).map((t) => {
+          const risk = getTaskRisk(t);
+          return `
+            <tr>
+              <td><span class="mono">${shortId(t.id)}</span></td>
+              <td>${t.model_type || "-"}</td>
+              <td><span class="pill">${t.status || "-"}</span></td>
+              <td>${t.priority ?? "-"}</td>
+              <td>${((Number(t.confidence || 0) * 100).toFixed(2))}%</td>
+              <td>${riskBadge(risk)}</td>
+              <td>${t.submitted_at ? new Date(t.submitted_at).toLocaleString() : "-"}</td>
+            </tr>
+          `;
+        }).join("");
+
+        if (state.taskId) {
+          const current = tasks.find((t) => t.id === state.taskId);
+          if (current) {
+            state.lastTask = current;
+            renderInsight(current);
+          }
+        }
+      } catch (e) {
+        log(`任务列表刷新失败: ${e.message}`, "warn");
+      }
+    };
+
+    const pollDiagnosis = async () => {
+      if (!state.taskId) throw new Error("请先提交诊断任务");
+      for (let i = 0; i < 30; i++) {
+        const out = await apiWithAuth(`/api/v1/diagnosis/${state.taskId}`);
+        log(`诊断状态: ${out.status}`);
+        if (out.status === "COMPLETED" || out.status === "FAILED") {
+          state.lastTask = out;
+          renderInsight(out);
+          log(`诊断完成: ${out.status}, 置信度=${out.confidence}`, out.status === "COMPLETED" ? "ok" : "err");
+          await refreshTasks();
+          return out;
+        }
+        await new Promise((r) => setTimeout(r, 700));
+      }
+      log("诊断仍在进行中，请稍后再轮询", "warn");
+      return null;
+    };
+
+    document.getElementById("createPatient").onclick = async () => {
+      try {
+        const payload = {
+          name: document.getElementById("patientName").value,
+          gender: document.getElementById("patientGender").value,
+          age: Number(document.getElementById("patientAge").value || 0),
+          phone: "13800138000",
+          id_card: "110101199001010001",
+        };
+        ensureAuth();
+        const out = await apiWithAuth("/api/v1/patients", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        state.patientId = out.id;
+        refreshIDs();
+        log(`患者创建成功: ${out.id}`, "ok");
+      } catch (e) {
+        log(`创建患者失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("createDevice").onclick = async () => {
+      try {
+        const serial = `SN-${crypto.randomUUID().slice(0, 8)}`;
+        ensureAuth();
+        const out = await apiWithAuth("/api/v1/devices", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: document.getElementById("deviceName").value,
+            device_type: document.getElementById("deviceType").value,
+            serial_number: serial,
+            firmware_version: "1.0.0",
+          }),
+        });
+        state.deviceId = out.device_id;
+        refreshIDs();
+        log(`设备注册成功: ${out.device_id}`, "ok");
+      } catch (e) {
+        log(`注册设备失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("connectAndSession").onclick = async () => {
+      try {
+        if (!state.deviceId) throw new Error("请先注册设备");
+        if (!state.patientId) throw new Error("请先创建患者");
+        ensureAuth();
+        await apiWithAuth(`/api/v1/devices/${state.deviceId}/connect`, { method: "POST" });
+
+        const out = await apiWithAuth(`/api/v1/devices/${state.deviceId}/sessions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            patient_id: state.patientId,
+            doctor_id: document.getElementById("doctorId").value,
+          }),
+        });
+
+        state.sessionId = out.session_id;
+        refreshIDs();
+        log(`会话已启动: ${out.session_id}`, "ok");
+      } catch (e) {
+        log(`设备上线或会话启动失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("uploadDicom").onclick = async () => {
+      try {
+        if (!state.sessionId) throw new Error("请先启动会话");
+        const input = document.getElementById("dicomFile");
+        if (!input.files.length) throw new Error("请选择一个 DICOM 文件");
+
+        const form = new FormData();
+        form.append("file", input.files[0]);
+
+        ensureAuth();
+        const out = await apiWithAuth(`/api/v1/devices/sessions/${state.sessionId}/dicom`, {
+          method: "POST",
+          body: form,
+        });
+
+        state.imagePath = out.image_path;
+        refreshIDs();
+        log(`DICOM 上传成功: ${out.image_path}`, "ok");
+      } catch (e) {
+        log(`上传 DICOM 失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("submitDiagnosis").onclick = async () => {
+      try {
+        if (!state.sessionId) throw new Error("请先启动会话");
+
+        const priority = Math.max(1, Math.min(10, Number(document.getElementById("priority").value || 5)));
+        ensureAuth();
+        const out = await apiWithAuth("/api/v1/diagnosis", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            session_id: state.sessionId,
+            patient_id: state.patientId,
+            model_type: document.getElementById("modelType").value,
+            image_path: state.imagePath,
+            priority,
+            llm_provider: document.getElementById("llmProvider").value,
+          }),
+        });
+
+        state.taskId = out.task_id;
+        refreshIDs();
+          log(`诊断任务提交成功: ${out.task_id} (LLM=${out.llm_provider || "NONE"})`, "ok");
+
+        await refreshTasks();
+        if (document.getElementById("autoPoll").value === "ON") {
+          await pollDiagnosis();
+        }
+      } catch (e) {
+        log(`提交诊断失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("pollDiagnosis").onclick = async () => {
+      try {
+        await pollDiagnosis();
+      } catch (e) {
+        log(`轮询诊断失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("runModelComparison").onclick = async () => {
+      try {
+        if (!state.sessionId) throw new Error("请先启动会话");
+        const models = ["NODULE_DETECTION", "FETAL_HEART", "SEGMENTATION"];
+        log("开始执行三模型对比...", "warn");
+
+        for (const m of models) {
+          const out = await apiWithAuth("/api/v1/diagnosis", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              session_id: state.sessionId,
+              patient_id: state.patientId,
+              model_type: m,
+              image_path: state.imagePath,
+              priority: 9,
+              llm_provider: document.getElementById("llmProvider").value,
+            }),
+          });
+          state.taskId = out.task_id;
+          log(`已提交 ${m}: ${out.task_id}`, "ok");
+          await pollDiagnosis();
+        }
+
+        refreshIDs();
+        await refreshTasks();
+        log("三模型对比完成。", "ok");
+      } catch (e) {
+        log(`模型对比失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("generateReport").onclick = async () => {
+      try {
+        if (!state.taskId) throw new Error("请先提交诊断任务");
+
+        ensureAuth();
+        const out = await apiWithAuth("/api/v1/reports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            task_id: state.taskId,
+            patient_id: state.patientId,
+            doctor_id: document.getElementById("doctorId").value,
+          }),
+        });
+
+        state.reportId = out.id;
+        refreshIDs();
+        log(`报告生成成功: ${out.id}`, "ok");
+      } catch (e) {
+        log(`生成报告失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("reviewReport").onclick = async () => {
+      try {
+        if (!state.reportId) throw new Error("请先生成报告");
+        ensureAuth();
+        await apiWithAuth(`/api/v1/reports/${state.reportId}/review`, { method: "PUT" });
+        log(`报告审核完成: ${state.reportId}`, "ok");
+      } catch (e) {
+        log(`审核报告失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("publishReport").onclick = async () => {
+      try {
+        if (!state.reportId) throw new Error("请先生成报告");
+        ensureAuth();
+        await apiWithAuth(`/api/v1/reports/${state.reportId}/publish`, { method: "PUT" });
+        log(`报告发布成功: ${state.reportId}`, "ok");
+      } catch (e) {
+        log(`发布报告失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("refreshStats").onclick = refreshSchedulerStats;
+    document.getElementById("refreshTasks").onclick = refreshTasks;
+    document.getElementById("taskStatusFilter").onchange = refreshTasks;
+    document.getElementById("taskModelFilter").onchange = refreshTasks;
+
+    document.getElementById("loginBtn").onclick = async () => {
+      try {
+        const username = document.getElementById("loginUsername").value.trim();
+        const password = document.getElementById("loginPassword").value;
+        const res = await api("/api/v1/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        state.token = res.token;
+        state.user = res.user;
+        localStorage.setItem(TOKEN_KEY, state.token);
+        setAppVisible(true);
+        updateAuthStatus();
+        document.getElementById("loginHint").textContent = "登录成功";
+        log(`登录成功: ${res.user.display_name} (${res.user.role})`, "ok");
+        await refreshSchedulerStats();
+        await refreshTasks();
+      } catch (e) {
+        document.getElementById("loginHint").textContent = `登录失败: ${e.message}`;
+        log(`登录失败: ${e.message}`, "err");
+      }
+    };
+
+    document.getElementById("switchUserBtn").onclick = () => {
+      setAppVisible(false);
+      document.getElementById("loginPassword").focus();
+    };
+
+    document.getElementById("logoutBtn").onclick = () => {
+      state.token = "";
+      state.user = null;
+      localStorage.removeItem(TOKEN_KEY);
+      setAppVisible(false);
+      updateAuthStatus();
+      log("已退出登录", "warn");
+    };
+
+    const startAutoRefresh = () => {
+      if (state.autoRefreshTimer) clearInterval(state.autoRefreshTimer);
+      state.autoRefreshTimer = setInterval(async () => {
+        if (!state.token) return;
+        await refreshSchedulerStats();
+        await refreshTasks();
+      }, 5000);
+    };
+
+    loadToken();
+    setAppVisible(false);
+    refreshIDs();
+    renderInsight(null);
+    fetchMe().then(async () => {
+      if (state.token) {
+        await refreshSchedulerStats();
+        await refreshTasks();
+      }
+    });
+    startAutoRefresh();
+    updateAuthStatus();
+    log("工作台已就绪，请先登录。默认账号: admin/admin123, doctor/doctor123, tech/tech123", "ok");
+  </script>
+</body>
+</html>

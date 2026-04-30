@@ -1,0 +1,151 @@
+syntax = "proto3";
+
+package ultrasound;
+
+option go_package = "ultrasound-platform/proto/pb";
+
+import "google/protobuf/timestamp.proto";
+
+// ========== 设备接入服务 ==========
+service DeviceService {
+  // 流式上传超声影像帧
+  rpc StreamFrames(stream UltrasoundFrame) returns (StreamAck);
+  // 获取设备状态
+  rpc GetDeviceStatus(DeviceStatusRequest) returns (DeviceStatusResponse);
+  // 注册设备
+  rpc RegisterDevice(RegisterDeviceRequest) returns (RegisterDeviceResponse);
+}
+
+message UltrasoundFrame {
+  string device_id = 1;
+  string patient_id = 2;
+  bytes frame_data = 3;               // 影像帧原始数据
+  int32 frame_index = 4;
+  google.protobuf.Timestamp timestamp = 5;
+  string format = 6;                  // DICOM / RAW
+}
+
+message StreamAck {
+  bool success = 1;
+  int32 frames_received = 2;
+  string session_id = 3;
+}
+
+message DeviceStatusRequest {
+  string device_id = 1;
+}
+
+message DeviceStatusResponse {
+  string device_id = 1;
+  string status = 2;                  // ONLINE / OFFLINE / ERROR
+  double cpu_usage = 3;
+  double memory_usage = 4;
+  int32 active_sessions = 5;
+  google.protobuf.Timestamp last_heartbeat = 6;
+}
+
+message RegisterDeviceRequest {
+  string device_name = 1;
+  string device_type = 2;             // HANDHELD / CART
+  string serial_number = 3;
+  string firmware_version = 4;
+}
+
+message RegisterDeviceResponse {
+  string device_id = 1;
+  bool success = 2;
+  string message = 3;
+}
+
+// ========== AI 诊断服务 ==========
+service DiagnosisService {
+  // 提交诊断任务
+  rpc SubmitDiagnosis(DiagnosisRequest) returns (DiagnosisResponse);
+  // 查询诊断结果
+  rpc GetDiagnosisResult(DiagnosisResultRequest) returns (DiagnosisResultResponse);
+}
+
+message DiagnosisRequest {
+  string task_id = 1;
+  string patient_id = 2;
+  string image_path = 3;              // MinIO 中的影像路径
+  string model_type = 4;              // NODULE_DETECTION / FETAL_HEART / SEGMENTATION
+  int32 priority = 5;                 // 优先级 1-10
+}
+
+message DiagnosisResponse {
+  string task_id = 1;
+  bool accepted = 2;
+  string message = 3;
+  int32 queue_position = 4;
+}
+
+message DiagnosisResultRequest {
+  string task_id = 1;
+}
+
+message DiagnosisResultResponse {
+  string task_id = 1;
+  string status = 2;                  // PENDING / PROCESSING / COMPLETED / FAILED
+  string model_type = 3;
+  float confidence = 4;
+  string result_json = 5;             // 诊断结果 JSON
+  repeated BoundingBox detections = 6;
+  google.protobuf.Timestamp completed_at = 7;
+}
+
+message BoundingBox {
+  float x_min = 1;
+  float y_min = 2;
+  float x_max = 3;
+  float y_max = 4;
+  string label = 5;
+  float confidence = 6;
+}
+
+// ========== Agent 调度服务 ==========
+service AgentSchedulerService {
+  // 提交调度任务
+  rpc ScheduleTask(ScheduleTaskRequest) returns (ScheduleTaskResponse);
+  // 获取 Agent 负载
+  rpc GetAgentLoad(AgentLoadRequest) returns (AgentLoadResponse);
+  // Agent 心跳
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+}
+
+message ScheduleTaskRequest {
+  string task_type = 1;               // DIAGNOSIS / REPORT / DEVICE_CHECK
+  string payload = 2;                 // JSON 格式的任务载荷
+  int32 priority = 3;
+}
+
+message ScheduleTaskResponse {
+  string task_id = 1;
+  string assigned_agent = 2;
+  bool accepted = 3;
+}
+
+message AgentLoadRequest {
+  string agent_type = 1;
+}
+
+message AgentLoadResponse {
+  string agent_type = 1;
+  int32 pending_tasks = 2;
+  int32 processing_tasks = 3;
+  double cpu_usage = 4;
+  double memory_usage = 5;
+}
+
+message HeartbeatRequest {
+  string agent_id = 1;
+  string agent_type = 2;
+  double cpu_usage = 3;
+  double memory_usage = 4;
+  int32 active_tasks = 5;
+}
+
+message HeartbeatResponse {
+  bool acknowledged = 1;
+  repeated string pending_commands = 2;
+}

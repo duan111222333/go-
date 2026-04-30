@@ -1,0 +1,11 @@
+grpcio>=1.62.0
+grpcio-tools>=1.62.0
+protobuf>=4.25.0
+numpy>=1.24.0
+# 以下为实际 AI 模型推理时需要的依赖（当前用模拟实现）
+# torch>=2.0.0
+# torchvision>=0.15.0
+# opencv-python>=4.8.0
+# pillow>=10.0.0
+# pydicom>=2.4.0
+# scikit-image>=0.21.0

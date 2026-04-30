@@ -1,0 +1,93 @@
+services:
+  # PostgreSQL 数据库
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:16-alpine
+    container_name: ultrasound-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ultrasound
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # MinIO 对象存储
+  minio:
+    image: quay.io/minio/minio:latest
+    container_name: ultrasound-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Go 主服务 (API Gateway + gRPC)
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ultrasound-gateway
+    environment:
+      SERVER_PORT: "8080"
+      SERVER_MODE: "release"
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: ultrasound
+      DB_SSLMODE: disable
+      MINIO_ENDPOINT: minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+      MINIO_BUCKET: ultrasound-images
+      GRPC_DEVICE_PORT: ":50051"
+      GRPC_DIAGNOSIS_PORT: "diagnosis:50052"
+      GRPC_AGENT_PORT: ":50053"
+      AUTH_SECRET: ${AUTH_SECRET:-dev-secret-change-me}
+      AUTH_USERS: ${AUTH_USERS:-}
+    ports:
+      - "8080:8080"
+      - "50051:50051"
+      - "50053:50053"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  # Python AI 诊断服务
+  diagnosis:
+    build:
+      context: ./python
+      dockerfile: Dockerfile
+    container_name: ultrasound-diagnosis
+    ports:
+      - "50052:50052"
+    environment:
+      GRPC_PORT: "50052"
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      QWEN_MODEL: ${QWEN_MODEL:-qwen-plus}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-chat}
+      ARK_API_KEY: ${ARK_API_KEY:-}
+      ARK_BASE_URL: ${ARK_BASE_URL:-https://ark.cn-beijing.volces.com/api/v3}
+      DOUBAO_MODEL: ${DOUBAO_MODEL:-}
+
+volumes:
+  postgres_data:
+  minio_data:

@@ -1,0 +1,13 @@
+.env
+bin/
+*.exe
+*.test
+*.out
+vendor/
+.idea/
+.vscode/
+*.swp
+*.swo
+__pycache__/
+*.pyc
+.pytest_cache/
